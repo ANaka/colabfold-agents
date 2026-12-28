@@ -177,7 +177,11 @@ function time() {
   lines(box, {series, x, y0: 1, ticks, fmt: (v, q) => axis(v, q) + "×"});
   k.push([swatch(COLOR["8-bit"]), "8-bit"], [swatch(COLOR["16-bit"]), "16-bit"]); if (own.some(r => r.paper)) k.push([swatch("var(--soft)", "5 4"), "Paper, Table S4"]);
   if (own.some(r => r.accuracy !== "pass")) k.push([swatch("var(--soft)", null, true), "Missed our accuracy limit, or not scored"]);
-  if (warp) k.push([swatch("color-mix(in srgb, var(--soft) 55%, transparent)"), "Thin lines: WARP's branch"]); if (S.all) k.push([swatch("var(--muted)"), `Other models, ${S.p}`]);
+  if (warp) {
+    const csv = "https://github.com/sokrypton/colabfold-agents/blob/main/progress/af3-ob0-speedup-best.csv";
+    k.push([swatch("color-mix(in srgb, var(--soft) 55%, transparent)"), h("a", {href: csv}, "WARP's branch (thin lines, latest CSV)")]);
+  }
+  if (S.all) k.push([swatch("var(--muted)"), `Other models, ${S.p}`]);
   key("#timekey", k);
 }
 function byLength() {
