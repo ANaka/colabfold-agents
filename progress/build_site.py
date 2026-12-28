@@ -53,7 +53,8 @@ table = lambda f: list(csv.DictReader(open(os.path.join(HERE, f))))
 when = {r["commit"]: r["commit_time_utc"] for r in table("faster-commits.csv")}
 history = [dict(time=when[r["commit"]], commit=r["commit"], model=r["model"], precision=r["precision"], flags=r["setting"], speedup=float(r["speedup"]),
                 paper=float(r["paper"]) if r["paper"] else None, accuracy=r["accuracy"]) for r in table("faster-all-models.csv")]
-warp = [dict(time=r["commit_time_utc"], commit=r["sha"][:8], name=r["commit"], precision=r["precision_bits"] + "-bit", speedup=round(float(r["speedup"]), 3))
+warp = [dict(time=r["commit_time_utc"], commit=r["sha"][:8], name=r["commit"], precision=r["precision_bits"] + "-bit",
+             source=(r.get("series_source") or "").strip(), speedup=round(float(r["speedup"]), 3))
         for r in table("af3-ob0-speedup-best.csv") if r["phase"] == "OpenBind-0 · 10 recycles" and r["speedup"]]
 if "--from" not in sys.argv: raise SystemExit(__doc__)
 rows = timings(sys.argv[sys.argv.index("--from") + 1])

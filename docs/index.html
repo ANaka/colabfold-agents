@@ -162,7 +162,12 @@ function time() {
   if (S.all) for (const m of D.models) { const r = D.history.filter(q => q.model === m && q.precision === S.p); if (m !== S.m && r.length) series.push({pts: r.map(q => [T(q), q.speedup]), color: "var(--muted)", faint: true, bare: true, pick: m, name: `${m}, ${S.p}: ${x2(r[r.length - 1].speedup)}\nClick to choose it`}); }
   let xs = D.history.map(T), x = [Math.min(...xs), Math.max(...xs)];
   const warp = S.m === "OpenBind-0" && !S.all;
-  if (warp) for (const p of ["16-bit", "8-bit"]) { const r = D.warp.filter(q => q.precision === p); series.push({pts: r.map(q => [T(q), q.speedup, `WARP's branch, ${p}: ${x2(q.speedup)}\n${day(q.time)}, ${q.name}`]), color: COLOR[p], faint: true, bare: true}); x[0] = Math.min(x[0], ...r.map(T)); x[1] = Math.max(x[1], ...r.map(T)); }
+  if (warp) for (const p of ["16-bit", "8-bit"]) {
+    const r = D.warp.filter(q => q.precision === p);
+    const pts = r.map(q => [T(q), q.speedup, `WARP's branch, ${p}: ${x2(q.speedup)}\n${day(q.time)}, ${q.name}${q.source ? "\n" + q.source : ""}`]);
+    series.push({pts, color: COLOR[p], faint: true, bare: true});
+    x[0] = Math.min(x[0], ...r.map(T)); x[1] = Math.max(x[1], ...r.map(T));
+  }
   for (const p of ["16-bit", "8-bit"]) {
     const r = own.filter(q => q.precision === p); if (!r.length) continue;
     if (r[0].paper) series.push({pts: [[x[0], r[0].paper], [x[1], r[0].paper]], color: COLOR[p], dash: "5 4", faint: true, bare: true});
