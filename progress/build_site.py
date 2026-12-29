@@ -1,11 +1,13 @@
 """Build docs/data.json, the data behind the interactive page (docs/index.html), from a benchmark log and this folder's CSV files.
 
   python3 progress/build_site.py --from runs.jsonl
+  python3 progress/build_site.py --check-history  (read only, no timing log needed)
 
 Each timing is one warm prediction beside December 8 stock with its default settings on the same card, by the same person, at the same
 recycles, steps and samples. Stock ESMFold2 folds one sample, so its five-sample time is its own plus four more samplers and confidences."""
 import csv, json, os, re, shutil, sys, tempfile
 from datetime import datetime, timezone
+if "--check-history" in sys.argv: sys.dont_write_bytecode = True
 from timing_flags import scored_level
 
 HERE = os.path.dirname(os.path.abspath(__file__)); STOCK = "28175e1d"
@@ -90,11 +92,32 @@ def warp_line(f): return [dict(time=r["commit_time_utc"], commit=r["sha"][:8], n
         for r in table(f) if r["phase"] == "OpenBind-0 · 10 recycles" and r["speedup"]]
 warp = warp_line(BEST)
 warp_merged = warp_line(TOMA) if os.path.exists(os.path.join(HERE, TOMA)) else []
+dest = os.path.join(HERE, "..", "docs", "data.json")
+if "--check-history" in sys.argv:
+    if sys.argv[1:] != ["--check-history"]: raise SystemExit(__doc__)
+    with open(dest, encoding="utf-8") as f: published = json.load(f, parse_int=float)
+    if not isinstance(published, dict): raise SystemExit("Expected an object in docs/data.json")
+    # Compare values in order, ignoring object key order and distinguishing true from 1.
+    def record(row): return json.dumps(row, sort_keys=True, allow_nan=False)
+    errors = []
+    for key, expected in (("history", history), ("warp", warp), ("warp_merged", warp_merged)):
+        actual = published.get(key, [] if key == "warp_merged" and not expected else None)
+        if not isinstance(actual, list):
+            errors.append(f"{key} missing or invalid in docs/data.json")
+        elif len(actual) != len(expected):
+            errors.append(f"{key} differs (page {len(actual)}, source {len(expected)})")
+        else:
+            for i, (a, b) in enumerate(zip(actual, expected), 1):
+                if record(a) != record(b):
+                    errors.append(f"{key} differs at row {i}")
+                    break
+    if errors: raise SystemExit("\n".join(errors))
+    print("History matches the source CSVs.")
+    raise SystemExit
 if "--from" not in sys.argv: raise SystemExit(__doc__)
 rows = timings(sys.argv[sys.argv.index("--from") + 1])
 data = dict(updated=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), stock=STOCK, models=[m for m in MODELS.values() if any(r["model"] == m for r in rows)],
             cards=[c for c in CARDS.values() if any(r["card"] == c for r in rows)], timings=rows, history=history, warp=warp, **(dict(warp_merged=warp_merged) if warp_merged else {}))
-dest = os.path.join(HERE, "..", "docs", "data.json")
 payload = json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 if os.path.exists(dest):
     with open(dest) as f: old = json.load(f)

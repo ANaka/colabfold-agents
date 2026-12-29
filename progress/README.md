@@ -19,6 +19,8 @@ python3 progress/plot_gpu_timings.py
 
 The [GPU timing script](plot_gpu_timings.py) also updates [the table below](#seconds-per-card). Its optional `--from runs.jsonl` argument replaces the timing CSV using a complete benchmark log. The [model comparison script](plot_all_models.py) reads its CSV directly. The [chart over time](plot_over_time.py) reads the same CSV and takes each commit's time from [this list](faster-commits.csv), so add new commits there.
 
+After updating the chart CSVs and the page, run `python3 progress/build_site.py --check-history`. It checks the three history series in `docs/data.json` against their CSVs in order. It needs no timing log and writes no files. It does not check the per-card measurements.
+
 ## Seconds per card
 
 Seconds for one warm prediction at 1,000 tokens, stock → `faster`, with the fastest setting we measured on that card. The [CSV](gpu-timings.csv) also has 400 tokens and the other settings.

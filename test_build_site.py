@@ -68,6 +68,36 @@ class BuildSiteTest(unittest.TestCase):
         for runs in ([base, old, valid], [valid, old, base]):
             self.assertEqual(self.build(runs)[0]["stages"], [None, 0.3, 0.0])
 
+    def test_history_check_needs_no_log_and_preserves_the_page(self):
+        self.build([self.run_row(commit="28175e1d"), self.run_row()])
+        (self.root / "runs.jsonl").unlink()
+        dest = self.root / "docs/data.json"
+        data = json.loads(dest.read_text())
+
+        def check(page, error=None, extra=()):
+            dest.write_text(json.dumps(page, sort_keys=True))
+            before = dest.read_bytes()
+            proc = subprocess.run([sys.executable, str(self.root / "progress/build_site.py"),
+                                   "--check-history", *extra], capture_output=True, text=True)
+            self.assertEqual(dest.read_bytes(), before)
+            if error:
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(error, proc.stderr)
+            else:
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+
+        check(data)
+        check(data, "--check-history", ["--from", "missing.jsonl"])
+        check(dict(data, history=data["history"][1:]), "history differs")
+        changed = [dict(data["warp"][0], source="edited"), *data["warp"][1:]]
+        check(dict(data, warp=changed), "warp differs at row 1")
+        if data.get("warp_merged"):
+            check(dict(data, warp_merged=data["warp_merged"][:-1]), "warp_merged differs")
+            (self.root / "progress/af3-ob0-speedup-toma.csv").unlink()
+            check(data, "warp_merged differs")
+            del data["warp_merged"]
+            check(data)
+
     def test_preserves_sample_counts_with_matching_baselines(self):
         runs = [self.run_row(commit="28175e1d", samples=1, total_ms=2000),
                 self.run_row(commit="28175e1d", samples=5, total_ms=6000),
